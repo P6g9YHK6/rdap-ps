@@ -1,7 +1,7 @@
 @{
     # Script metadata
     RootModule = 'RDAP.psm1'
-    ModuleVersion = '1.0.0'
+    ModuleVersion = '1.0.1'
     GUID = '4a8c98ca-3faa-4390-8c32-ef7baa7b5131'
     Author = 'P6g9YHK6'
     Copyright = '(c) 2026 P6g9YHK6. MIT License.'
@@ -20,7 +20,7 @@
             LicenseUri = 'https://github.com/P6g9YHK6/rdap-ps/blob/main/LICENSE'
             ProjectUri = 'https://github.com/P6g9YHK6/rdap-ps'
             IconUri = 'https://raw.githubusercontent.com/P6g9YHK6/rdap-ps/main/logo.png'
-            ReleaseNotes = 'First stable release: automatic query type detection, pipeline input, IDN support, clear errors.'
+            ReleaseNotes = 'Whois and DNS fallback for TLDs without RDAP, -Legacy switch for whois only lookups, direct RDAP servers for .de, .us, .af and .aw.'
         }
     }
 }

@@ -37,6 +37,19 @@ Get-RDAPData 13335 -Type autnum
 Get-RDAPData example.com -Server https://rdap.verisign.com/com/v1
 ```
 
+Skip RDAP and use classic port 43 whois only (domains, IPs and AS numbers):
+
+```powershell
+whois example.com -Legacy
+whois 8.8.8.8 -Legacy
+```
+
+Stay on RDAP only, with no whois or DNS fallback:
+
+```powershell
+rdap google.it -NoWhoisFallback
+```
+
 The result is the raw RDAP response as a PowerShell object, so everything in it can be read directly:
 
 ```powershell
@@ -46,7 +59,22 @@ The result is the raw RDAP response as a PowerShell object, so everything in it 
 
 ## How it works
 
-Queries go to https://rdap.org, which redirects to the authoritative server listed in the IANA bootstrap files (https://data.iana.org/rdap/). Some ccTLDs are not in those files; .ch and .li are sent straight to https://rdap.nic.ch. Internationalized domain names are converted to punycode before the request.
+Queries go to https://rdap.org, which redirects to the authoritative server listed in the IANA bootstrap files (https://data.iana.org/rdap/). Internationalized domain names are converted to punycode before the request.
+
+Some registries run RDAP without being listed by IANA. These are queried directly:
+
+- .ch and .li: https://rdap.nic.ch
+- .de: https://rdap.denic.de
+- .us: https://rdap.nic.us
+- .af: https://rdap.nic.af
+- .aw: https://rdap.nic.aw
+
+Many ccTLDs (.it, .jp, .es, .be, .eu, .ru and around 200 more) have no RDAP at all. For those the module falls back step by step:
+
+1. Classic whois on port 43, using a built-in table of whois servers taken from the IANA root zone database (Data/WhoisServers.txt). TLDs missing from it are looked up live through whois.iana.org. The result has `source` set to `whois` and the raw text in `whois`.
+2. If the registry has no whois server, or it refuses or ignores the connection (some only answer whitelisted IPs, like .es), the domain is checked with DNS over HTTPS (Cloudflare, then Google). The result has `source` set to `dns` and lists the nameservers, so you still learn whether the domain exists and where it is hosted.
+
+RDAP results keep the normal RDAP fields, so `(rdap example.com).nameservers.ldhName` works for RDAP and DNS results alike.
 
 Failed lookups produce normal PowerShell errors (not found, rate limited, invalid query, connection error), so `-ErrorAction` and `try`/`catch` work as expected.
 
