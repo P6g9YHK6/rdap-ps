@@ -8,6 +8,13 @@ function Get-RDAPData {
     authoritative RDAP server for the registry. The type is detected from the
     query unless -Type is given.
 
+    Domains under a TLD without any RDAP service fall back to classic whois on
+    port 43, using a built-in table of whois servers taken from IANA. Those
+    results have source 'whois' and the raw text in their whois property. When
+    the registry has no reachable whois either, the domain is checked in DNS
+    over HTTPS (Cloudflare, then Google) and the nameservers are returned with
+    source 'dns'. -Legacy skips RDAP and uses this chain for every query.
+
     .PARAMETER Query
     Domain name, IPv4/IPv6 address or CIDR range, or AS number (13335 or AS13335).
 
@@ -16,7 +23,17 @@ function Get-RDAPData {
 
     .PARAMETER Server
     Base URL of the RDAP service to query. Defaults to https://rdap.org, except
-    for .ch and .li domains which rdap.org cannot route and go to rdap.nic.ch.
+    for a few TLDs that run RDAP but are missing from the IANA bootstrap file
+    (.ch, .li, .de, .us, .af, .aw), which go straight to their registry.
+    Giving -Server also disables the whois fallback.
+
+    .PARAMETER NoWhoisFallback
+    Only use RDAP, never fall back to whois or DNS.
+
+    .PARAMETER Legacy
+    Skip RDAP and only use classic port 43 whois, for domains, IPs and AS
+    numbers. IP and AS lookups find the right regional registry through
+    whois.iana.org.
 
     .EXAMPLE
     Get-RDAPData example.com
@@ -26,8 +43,11 @@ function Get-RDAPData {
 
     .EXAMPLE
     'AS13335', '2606:4700::/32' | rdap
+
+    .EXAMPLE
+    whois example.com -Legacy
     #>
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'RDAP')]
     [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true)]
@@ -38,9 +58,15 @@ function Get-RDAPData {
         [ValidateSet('domain', 'ip', 'autnum')]
         [string]$Type,
 
-        [Parameter()]
+        [Parameter(ParameterSetName = 'RDAP')]
         [ValidateNotNullOrEmpty()]
-        [string]$Server = 'https://rdap.org'
+        [string]$Server = 'https://rdap.org',
+
+        [Parameter(ParameterSetName = 'RDAP')]
+        [switch]$NoWhoisFallback,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Legacy')]
+        [switch]$Legacy
     )
 
     begin {
@@ -54,6 +80,10 @@ function Get-RDAPData {
         $tldServers = @{
             ch = 'https://rdap.nic.ch'
             li = 'https://rdap.nic.ch'
+            de = 'https://rdap.denic.de'
+            us = 'https://rdap.nic.us'
+            af = 'https://rdap.nic.af'
+            aw = 'https://rdap.nic.aw'
         }
     }
 
@@ -101,12 +131,105 @@ function Get-RDAPData {
                 continue
             }
 
+            $useWhois = $Legacy.IsPresent
             $baseUrl = $Server
-            if (-not $PSBoundParameters.ContainsKey('Server') -and $queryType -eq 'domain') {
+            if (-not $useWhois -and -not $PSBoundParameters.ContainsKey('Server') -and $queryType -eq 'domain') {
                 $tld = ($value -split '\.')[-1].ToLowerInvariant()
                 if ($tldServers.ContainsKey($tld)) {
                     $baseUrl = $tldServers[$tld]
+                } elseif (-not $NoWhoisFallback -and -not (Test-RdapTld -Tld $tld)) {
+                    $useWhois = $true
                 }
+            }
+
+            if ($useWhois) {
+                switch ($queryType) {
+                    'domain' { $ianaQuery = ($value -split '\.')[-1].ToLowerInvariant(); $whoisQuery = $value }
+                    'ip' { $ianaQuery = ($value -split '/')[0]; $whoisQuery = $value }
+                    'autnum' { $ianaQuery = "AS$value"; $whoisQuery = "AS$value" }
+                }
+
+                try {
+                    $whoisServer = Get-WhoisServer -Query $ianaQuery
+                    if (-not $whoisServer) {
+                        throw "No whois server is known for '$ianaQuery'."
+                    }
+                    Write-Verbose "Querying whois at $whoisServer"
+                    if ($whoisServer -eq 'whois.jprs.jp') {
+                        # JPRS answers in Japanese unless asked for English
+                        $whoisQuery = "$whoisQuery/e"
+                    }
+                    $text = Invoke-WhoisQuery -Server $whoisServer -Query $whoisQuery
+                } catch {
+                    $whoisError = $_.Exception.GetBaseException().Message
+                    if ($queryType -ne 'domain') {
+                        $record = [System.Management.Automation.ErrorRecord]::new(
+                            $_.Exception,
+                            'WhoisFailed',
+                            [System.Management.Automation.ErrorCategory]::ConnectionError,
+                            $item)
+                        $record.ErrorDetails = "Whois lookup for '$item' failed: $whoisError"
+                        $PSCmdlet.WriteError($record)
+                        continue
+                    }
+
+                    # Registry has no reachable whois, at least tell whether the domain exists
+                    Write-Verbose "Whois failed ($whoisError), falling back to DNS"
+                    try {
+                        $dns = Get-DnsDomainInfo -Domain $value
+                    } catch {
+                        $record = [System.Management.Automation.ErrorRecord]::new(
+                            $_.Exception,
+                            'LookupFailed',
+                            [System.Management.Automation.ErrorCategory]::ConnectionError,
+                            $item)
+                        $record.ErrorDetails = "Whois lookup for '$item' failed ($whoisError) and so did the DNS fallback: $($_.Exception.Message)"
+                        $PSCmdlet.WriteError($record)
+                        continue
+                    }
+
+                    if (-not $dns) {
+                        $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                            [System.Management.Automation.ItemNotFoundException]::new("'$item' does not exist in DNS (whois unavailable: $whoisError)."),
+                            'DnsNotFound',
+                            [System.Management.Automation.ErrorCategory]::ObjectNotFound,
+                            $item))
+                        continue
+                    }
+
+                    [pscustomobject]@{
+                        objectClassName = 'domain'
+                        ldhName         = $value
+                        source          = 'dns'
+                        nameservers     = $dns.nameservers
+                        resolver        = $dns.resolver
+                        remarks         = "No RDAP or reachable whois for this TLD ($whoisError). Only DNS data is available."
+                    }
+                    continue
+                }
+
+                if ($text -match '(?im)^\W*(no match|not found|nothing found|no entries found|no data found|no object found|status:\s*(free|available))|\bnot found\.?\s*$') {
+                    $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.Management.Automation.ItemNotFoundException]::new("No whois record found for '$item' at $whoisServer."),
+                        'WhoisNotFound',
+                        [System.Management.Automation.ErrorCategory]::ObjectNotFound,
+                        $item))
+                    continue
+                }
+
+                $result = [ordered]@{
+                    objectClassName = @{ domain = 'domain'; ip = 'ip network'; autnum = 'autnum' }[$queryType]
+                    source          = 'whois'
+                    port43          = $whoisServer
+                    whois           = $text.Trim()
+                }
+                if ($queryType -eq 'domain') {
+                    $result.Insert(1, 'ldhName', $value)
+                } else {
+                    $result.Insert(1, 'handle', $whoisQuery)
+                }
+                [pscustomobject]$result
+                continue
             }
 
             $url = '{0}/{1}/{2}' -f $baseUrl.TrimEnd('/'), $queryType, $value
