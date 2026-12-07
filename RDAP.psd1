@@ -1,20 +1,26 @@
 @{
     # Script metadata
-    ModuleVersion = '0.1.0-beta'
+    RootModule = 'RDAP.psm1'
+    ModuleVersion = '1.0.0'
     GUID = '4a8c98ca-3faa-4390-8c32-ef7baa7b5131'
     Author = 'P6g9YHK6'
-    Description = 'A module to perform RDAP queries for domains, IPs, and ASNs.'
+    Copyright = '(c) 2026 P6g9YHK6. MIT License.'
+    Description = 'RDAP (modern whois) lookups for domains, IP addresses and AS numbers, with automatic type detection and whois/rdap aliases.'
     PowerShellVersion = '5.1'
+    CompatiblePSEditions = @('Desktop', 'Core')
     FunctionsToExport = @('Get-RDAPData')
+    CmdletsToExport = @()
+    VariablesToExport = @()
     AliasesToExport = @('whois', 'rdap')
     RequiredModules = @()
     RequiredAssemblies = @()
     PrivateData = @{
         PSData = @{
-            Tags = @('RDAP', 'whois', 'network')
-            LicenseUri = 'https://opensource.org/licenses/MIT'
+            Tags = @('RDAP', 'whois', 'network', 'domain', 'IP', 'ASN', 'PSEdition_Desktop', 'PSEdition_Core', 'Windows', 'Linux', 'MacOS')
+            LicenseUri = 'https://github.com/P6g9YHK6/rdap-ps/blob/main/LICENSE'
             ProjectUri = 'https://github.com/P6g9YHK6/rdap-ps'
-            IconUri = 'https://raw.githubusercontent.com/P6g9YHK6/rdap-ps/refs/heads/main/logo.png'
+            IconUri = 'https://raw.githubusercontent.com/P6g9YHK6/rdap-ps/main/logo.png'
+            ReleaseNotes = 'First stable release: automatic query type detection, pipeline input, IDN support, clear errors.'
         }
     }
 }
