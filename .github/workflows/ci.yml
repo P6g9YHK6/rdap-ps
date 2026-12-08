@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly live run against the real registries
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: ./build.ps1 -Task Lint
+
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  test:
+    name: Test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux, PowerShell 7
+            os: ubuntu-latest
+            shell: pwsh
+          - name: macOS, PowerShell 7
+            os: macos-latest
+            shell: pwsh
+          - name: Windows, PowerShell 7
+            os: windows-latest
+            shell: pwsh
+          - name: Windows, PowerShell 5.1
+            os: windows-latest
+            shell: powershell
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        run: $PSVersionTable
+
+      - name: Pester
+        run: ./build.ps1 -Task Test -CI
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.os }}-${{ matrix.shell }}
+          path: TestResults.xml
+          if-no-files-found: ignore
+
+  live:
+    name: Live lookups
+    # Only on its own schedule or by hand, not when called from the release
+    if: github.workflow == 'CI' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pester
+        shell: pwsh
+        run: ./build.ps1 -Task Live -CI
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-results
+          path: LiveResults.xml
+          if-no-files-found: ignore

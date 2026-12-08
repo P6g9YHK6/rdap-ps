@@ -2,6 +2,8 @@
 
 # rdap-ps
 
+[![CI](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/ci.yml/badge.svg)](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/ci.yml)
+
 PowerShell module for RDAP lookups. RDAP is the JSON based replacement for whois, run by the same registries (ICANN, RIRs, ccTLDs).
 
 Works on Windows PowerShell 5.1 and PowerShell 7 on Windows, Linux and macOS.
@@ -79,6 +81,20 @@ RDAP results keep the normal RDAP fields, so `(rdap example.com).nameservers.ldh
 Failed lookups produce normal PowerShell errors (not found, rate limited, invalid query, connection error), so `-ErrorAction` and `try`/`catch` work as expected.
 
 Note: on Linux and macOS the `whois` alias takes priority over the system whois command while the module is loaded. Call it by full path (for example `/usr/bin/whois`) or run `Remove-Item Alias:whois` if you need the original.
+
+## Development
+
+`build.ps1` runs the same checks as CI and installs the pinned Pester and PSScriptAnalyzer versions if they are missing:
+
+```powershell
+./build.ps1              # PSScriptAnalyzer and the offline Pester tests
+./build.ps1 -Task Lint   # PSScriptAnalyzer only
+./build.ps1 -Task Live   # real lookups against the registries
+```
+
+The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them on Linux, macOS and Windows with PowerShell 7, and on Windows PowerShell 5.1. The live tests run weekly.
+
+To release, bump `ModuleVersion` and `ReleaseNotes` in `RDAP.psd1`, then push a matching tag (`v1.2.3`). The release workflow runs CI again, publishes to the PowerShell Gallery and creates the GitHub release.
 
 ## Links
 
