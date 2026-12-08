@@ -60,6 +60,26 @@ BeforeAll {
         $Server.Shell.Dispose()
     }
 
+    # Runs Invoke-WhoisQuery and reports whether it failed and whether it retried
+    function Invoke-WhoisAttempt {
+        param ([hashtable]$Parameters)
+        $records = [System.Collections.ArrayList]::new()
+        $errorRecord = $null
+        $Parameters.Verbose = $true
+        try {
+            # Streamed so the verbose records survive a throw
+            Invoke-Private Invoke-WhoisQuery $Parameters 4>&1 | ForEach-Object { [void]$records.Add($_) }
+        } catch {
+            $errorRecord = $_
+        }
+        $verbose = @($records | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
+        [pscustomobject]@{
+            Output  = $records | Where-Object { $_ -isnot [System.Management.Automation.VerboseRecord] }
+            Error   = $errorRecord
+            Retried = [bool]($verbose | Where-Object Message -Like '*retrying*')
+        }
+    }
+
     function Get-FreePort {
         $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
         $listener.Start()
@@ -286,8 +306,10 @@ Describe 'Invoke-WhoisQuery' {
 
     It 'retries after an empty answer' {
         $server = Open-WhoisServer -Responses '', "Domain Name: EXAMPLE.COM`r`n"
-        $text = Invoke-Private Invoke-WhoisQuery @{ Server = '127.0.0.1'; Port = $server.Port; Query = 'example.com'; Retries = 1 }
-        $text | Should -Be "Domain Name: EXAMPLE.COM`r`n"
+        $attempt = Invoke-WhoisAttempt @{ Server = '127.0.0.1'; Port = $server.Port; Query = 'example.com'; Retries = 1 }
+        $attempt.Error | Should -BeNullOrEmpty
+        $attempt.Output | Should -Be "Domain Name: EXAMPLE.COM`r`n"
+        $attempt.Retried | Should -BeTrue
         $server.Received.Count | Should -Be 2
     }
 
@@ -298,23 +320,18 @@ Describe 'Invoke-WhoisQuery' {
         $server.Received.Count | Should -Be 2
     }
 
-    It 'fails at once without retrying when the connection is refused' {
-        $port = Get-FreePort
-        $elapsed = Measure-Command {
-            { Invoke-Private Invoke-WhoisQuery @{ Server = '127.0.0.1'; Port = $port; Query = 'example.com'; Retries = 2; TimeoutMs = 5000 } } |
-                Should -Throw
-        }
-        # A retry would sleep at least one second
-        $elapsed.TotalMilliseconds | Should -BeLessThan 900
+    It 'fails without retrying when the connection is refused' {
+        # Windows takes about two seconds to report a refused connection, so check for retries, not time
+        $attempt = Invoke-WhoisAttempt @{ Server = '127.0.0.1'; Port = (Get-FreePort); Query = 'example.com'; Retries = 2; TimeoutMs = 5000 }
+        $attempt.Error | Should -Not -BeNullOrEmpty
+        $attempt.Retried | Should -BeFalse
     }
 
-    It 'fails at once without retrying when the server does not answer in time' {
+    It 'fails without retrying when the server does not answer in time' {
         $server = Open-WhoisServer -Responses 'late' -HoldMs 3000
-        $elapsed = Measure-Command {
-            { Invoke-Private Invoke-WhoisQuery @{ Server = '127.0.0.1'; Port = $server.Port; Query = 'example.com'; Retries = 2; TimeoutMs = 300 } } |
-                Should -Throw
-        }
-        $elapsed.TotalMilliseconds | Should -BeLessThan 2500
+        $attempt = Invoke-WhoisAttempt @{ Server = '127.0.0.1'; Port = $server.Port; Query = 'example.com'; Retries = 2; TimeoutMs = 300 }
+        $attempt.Error | Should -Not -BeNullOrEmpty
+        $attempt.Retried | Should -BeFalse
         $server.Received.Count | Should -Be 1
     }
 }
