@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and check without publishing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish to PowerShell Gallery
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PUBLISH: ${{ github.ref_type == 'tag' && !inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Import-PowerShellDataFile ./RDAP.psd1).ModuleVersion
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+              throw "Tag $env:GITHUB_REF_NAME does not match ModuleVersion $version in RDAP.psd1"
+          }
+          if (Find-Module RDAP -RequiredVersion $version -ErrorAction SilentlyContinue) {
+              throw "RDAP $version is already on the PowerShell Gallery"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Stage module
+        shell: pwsh
+        run: |
+          $out = New-Item out/RDAP -ItemType Directory -Force
+          Copy-Item RDAP.psd1, RDAP.psm1, LICENSE, Functions, Private, Data -Destination $out -Recurse
+          Test-ModuleManifest out/RDAP/RDAP.psd1
+          Get-ChildItem out/RDAP -Recurse -File | Select-Object -ExpandProperty FullName
+
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        shell: pwsh
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: Publish-Module -Path out/RDAP -NuGetApiKey $env:PSGALLERY_API_KEY -Verbose
+
+      - name: GitHub release
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "$GITHUB_REF_NAME" --title "RDAP $VERSION" --generate-notes --verify-tag

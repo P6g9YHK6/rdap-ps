@@ -46,6 +46,8 @@ function Invoke-WhoisQuery {
         [Parameter(Mandatory = $true)]
         [string]$Query,
 
+        [int]$Port = 43,
+
         [int]$TimeoutMs = 10000,
 
         [int]$Retries = 2
@@ -54,7 +56,7 @@ function Invoke-WhoisQuery {
     for ($attempt = 0; ; $attempt++) {
         $client = [System.Net.Sockets.TcpClient]::new()
         try {
-            if (-not $client.ConnectAsync($Server, 43).Wait($TimeoutMs)) {
+            if (-not $client.ConnectAsync($Server, $Port).Wait($TimeoutMs)) {
                 throw [System.TimeoutException]::new("Timed out connecting to $Server.")
             }
             $stream = $client.GetStream()
@@ -72,7 +74,8 @@ function Invoke-WhoisQuery {
             return $text
         } catch {
             # Busy servers reset connections under load, so wait and try again
-            $socketError = $_.Exception.InnerException -as [System.Net.Sockets.SocketException]
+            # The socket error sits under the method call and task wrappers
+            $socketError = $_.Exception.GetBaseException() -as [System.Net.Sockets.SocketException]
             if (($attempt -ge $Retries) -or ($_.Exception -is [System.TimeoutException]) -or ($socketError -and $socketError.SocketErrorCode -ne 'ConnectionReset')) {
                 throw
             }
@@ -105,7 +108,7 @@ function Get-WhoisServer {
     }
 
     # Community maintained CNAMEs (<tld>.whois-servers.net) cover some TLDs IANA has no entry for
-    if (-not $server -and $Query -match '^[a-z0-9-]+$') {
+    if (-not $server -and $Query -cmatch '^[a-z0-9-]+$') {
         try {
             # Some of these only alias whois.ripe.net, which has no registry data for the TLD
             $hostName = [System.Net.Dns]::GetHostEntry("$Query.whois-servers.net").HostName
@@ -118,7 +121,7 @@ function Get-WhoisServer {
     }
 
     # Only cache answers for TLDs, IP and AS lookups are one-offs
-    if ($Query -match '^[a-z0-9-]+$') {
+    if ($Query -cmatch '^[a-z0-9-]+$') {
         $script:WhoisServers[$Query] = $server
     }
     $server
@@ -147,9 +150,8 @@ function Get-DnsDomainInfo {
             continue
         }
 
-        $nameservers = @($answer.Answer | Where-Object { $_.type -eq 2 } | ForEach-Object {
-            [pscustomobject]@{ ldhName = $_.data.TrimEnd('.') }
-        })
+        $nsRecords = @($answer.Answer | Where-Object { $_.type -eq 2 })
+        $nameservers = @($nsRecords | ForEach-Object { [pscustomobject]@{ ldhName = $_.data.TrimEnd('.') } })
         return [pscustomobject]@{
             resolver    = $resolver
             nameservers = $nameservers

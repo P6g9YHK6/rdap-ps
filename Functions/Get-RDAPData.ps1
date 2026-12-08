@@ -123,11 +123,12 @@ function Get-RDAPData {
                     }
                 }
             } catch {
-                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                $record = [System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new($_.Exception.Message),
                     'InvalidQuery',
                     [System.Management.Automation.ErrorCategory]::InvalidArgument,
-                    $item))
+                    $item)
+                $PSCmdlet.WriteError($record)
                 continue
             }
 
@@ -189,11 +190,12 @@ function Get-RDAPData {
                     }
 
                     if (-not $dns) {
-                        $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        $record = [System.Management.Automation.ErrorRecord]::new(
                             [System.Management.Automation.ItemNotFoundException]::new("'$item' does not exist in DNS (whois unavailable: $whoisError)."),
                             'DnsNotFound',
                             [System.Management.Automation.ErrorCategory]::ObjectNotFound,
-                            $item))
+                            $item)
+                        $PSCmdlet.WriteError($record)
                         continue
                     }
 
@@ -209,11 +211,12 @@ function Get-RDAPData {
                 }
 
                 if ($text -match '(?im)^\W*(no match|not found|nothing found|no entries found|no data found|no object found|status:\s*(free|available))|\bnot found\.?\s*$') {
-                    $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    $record = [System.Management.Automation.ErrorRecord]::new(
                         [System.Management.Automation.ItemNotFoundException]::new("No whois record found for '$item' at $whoisServer."),
                         'WhoisNotFound',
                         [System.Management.Automation.ErrorCategory]::ObjectNotFound,
-                        $item))
+                        $item)
+                    $PSCmdlet.WriteError($record)
                     continue
                 }
 
@@ -281,11 +284,12 @@ function Get-RDAPData {
             }
 
             if (-not $content) {
-                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                $record = [System.Management.Automation.ErrorRecord]::new(
                     [System.InvalidOperationException]::new("No RDAP data returned for '$item'."),
                     'EmptyResponse',
                     [System.Management.Automation.ErrorCategory]::InvalidResult,
-                    $item))
+                    $item)
+                $PSCmdlet.WriteError($record)
                 continue
             }
 
