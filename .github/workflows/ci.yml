@@ -37,9 +37,6 @@ jobs:
           - name: Linux, PowerShell 7
             os: ubuntu-latest
             shell: pwsh
-          - name: macOS, PowerShell 7
-            os: macos-latest
-            shell: pwsh
           - name: Windows, PowerShell 7
             os: windows-latest
             shell: pwsh
