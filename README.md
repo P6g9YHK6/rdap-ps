@@ -92,7 +92,7 @@ Note: on Linux and macOS the `whois` alias takes priority over the system whois 
 ./build.ps1 -Task Live   # real lookups against the registries
 ```
 
-The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them on Linux, macOS and Windows with PowerShell 7, and on Windows PowerShell 5.1. The live tests run weekly.
+The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them on Linux and Windows with PowerShell 7, and on Windows PowerShell 5.1. The live tests run weekly.
 
 To release, bump `ModuleVersion` and `ReleaseNotes` in `RDAP.psd1`, then push a matching tag (`v1.2.3`). The release workflow runs CI again, publishes to the PowerShell Gallery and creates the GitHub release.
 
