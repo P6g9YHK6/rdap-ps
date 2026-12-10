@@ -11,7 +11,8 @@
 [CmdletBinding()]
 param (
     [string]$Path = (Join-Path $PSScriptRoot '../Data/WhoisServers.txt'),
-    [int]$ThrottleLimit = 4
+    # whois.iana.org resets connections from busy cloud IPs such as GitHub's runners
+    [int]$ThrottleLimit = 2
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,7 +37,7 @@ Write-Verbose "$($tlds.Count) TLDs in the IANA list"
 $results = $tlds | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
     $tld = $_
     $server = $null
-    foreach ($attempt in 1..3) {
+    foreach ($attempt in 1..6) {
         try {
             $client = [System.Net.Sockets.TcpClient]::new('whois.iana.org', 43)
             $stream = $client.GetStream()
@@ -49,8 +50,8 @@ $results = $tlds | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
             if ($text -match '(?m)^whois:[ \t]+(\S+)') { $server = $Matches[1].ToLowerInvariant() }
             break
         } catch {
-            if ($attempt -eq 3) { throw "whois.iana.org failed for '$tld': $($_.Exception.Message)" }
-            Start-Sleep -Seconds 2
+            if ($attempt -eq 6) { throw "whois.iana.org failed for '$tld': $($_.Exception.Message)" }
+            Start-Sleep -Seconds ([Math]::Min(30, [Math]::Pow(2, $attempt)))
         }
     }
     [pscustomobject]@{ Tld = $tld; Server = $server }
