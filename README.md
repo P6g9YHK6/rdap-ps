@@ -3,6 +3,9 @@
 # rdap-ps
 
 [![CI](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/ci.yml/badge.svg)](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/ci.yml)
+[![PowerShell Gallery](https://img.shields.io/powershellgallery/v/RDAP)](https://www.powershellgallery.com/packages/RDAP)
+[![Whois data](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/whois-data.yml/badge.svg)](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/whois-data.yml)
+[![License](https://img.shields.io/github/license/P6g9YHK6/rdap-ps)](LICENSE)
 
 PowerShell module for RDAP lookups. RDAP is the JSON based replacement for whois, run by the same registries (ICANN, RIRs, ccTLDs).
 
@@ -94,7 +97,11 @@ Note: on Linux and macOS the `whois` alias takes priority over the system whois 
 
 The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them on Linux and Windows with PowerShell 7, and on Windows PowerShell 5.1. The live tests run weekly.
 
+`Data/WhoisServers.txt` is rebuilt from the IANA root zone database every month by `tools/Update-WhoisServers.ps1`; the [whois data workflow](.github/workflows/whois-data.yml) opens a pull request when it changed. The live tests check every RDAP server in the override table of `Get-RDAPData`.
+
 To release, bump `ModuleVersion` and `ReleaseNotes` in `RDAP.psd1`, then push a matching tag (`v1.2.3`). The release workflow runs CI again, publishes to the PowerShell Gallery and creates the GitHub release.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
 
 ## Links
 
