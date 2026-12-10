@@ -31,7 +31,8 @@ Describe 'Live lookups' -Tag 'Live' {
         $result.startAutnum | Should -Be 13335
     }
 
-    It 'finds a <_> domain on its registry RDAP server' -ForEach 'ch', 'de' {
+    # Every TLD in the override table of Get-RDAPData, so a moved server shows up here
+    It 'finds a <_> domain on its registry RDAP server' -ForEach 'ch', 'li', 'de', 'us', 'af', 'aw' {
         (Get-RDAPData "nic.$_" -ErrorAction Stop).objectClassName | Should -Be 'domain'
     }
 

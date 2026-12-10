@@ -1,0 +1,64 @@
+# Rebuilds Data/WhoisServers.txt from the IANA root zone database every month
+# (tools/Update-WhoisServers.ps1) and opens a pull request when it changed.
+# Pull requests opened with the workflow token do not trigger CI, so the
+# offline tests run here before the pull request is opened.
+name: Whois data
+
+on:
+  schedule:
+    - cron: '41 4 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  # keepalive step below
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # GitHub disables scheduled workflows after 60 days without repository
+      # activity, which would stop this update and CI's weekly live run.
+      # Enabling them through the API resets that timer without a commit.
+      - name: Keep scheduled workflows enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in whois-data.yml ci.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable"
+          done
+
+      - name: Rebuild the whois table
+        shell: pwsh
+        run: ./tools/Update-WhoisServers.ps1 -Verbose
+
+      - name: Changed?
+        id: diff
+        run: |
+          if git diff --quiet Data/WhoisServers.txt; then echo "changed=0"; else echo "changed=1"; fi >> "$GITHUB_OUTPUT"
+          git diff --stat Data/WhoisServers.txt
+
+      - name: Offline tests
+        if: steps.diff.outputs.changed == '1'
+        shell: pwsh
+        run: ./build.ps1 -Task Test -CI
+
+      - name: Open pull request
+        if: steps.diff.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="whois-data-$(date -u +%Y-%m)"
+          git config user.name "P6g9YHK6"
+          git config user.email "17877371+P6g9YHK6@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -q -am "update whois servers from iana"
+          git push -q -f origin "$branch"
+          if ! gh pr view "$branch" > /dev/null 2>&1; then
+            gh pr create --head "$branch" --title "update whois servers from iana" \
+              --body "Monthly rebuild of \`Data/WhoisServers.txt\` by \`tools/Update-WhoisServers.ps1\`. The offline tests passed in the workflow run. Release a new version after merging."
+          fi
