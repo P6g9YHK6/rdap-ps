@@ -1,21 +1,24 @@
-<p align="center"><img src="logo.png" width="128" alt="rdap-ps logo"></p>
+<p align="center"><img src="logo.png" width="128" alt="rdap-ps logo: a route that starts at a ring, turns and ends at a dot, like a lower case r"></p>
 
 # rdap-ps
 
 [![CI](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/ci.yml/badge.svg)](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/ci.yml)
 [![PowerShell Gallery](https://img.shields.io/powershellgallery/v/RDAP)](https://www.powershellgallery.com/packages/RDAP)
+[![PowerShell 5.1 and 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-0c5a58)](#quick-start)
 [![Whois data](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/whois-data.yml/badge.svg)](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/whois-data.yml)
 [![License](https://img.shields.io/github/license/P6g9YHK6/rdap-ps)](LICENSE)
 
-PowerShell module for RDAP lookups. RDAP is the JSON based replacement for whois, run by the same registries (ICANN, RIRs, ccTLDs).
+PowerShell module for RDAP lookups, the modern replacement for whois: domains, IP addresses and AS numbers.
 
-Works on Windows PowerShell 5.1 and PowerShell 7 on Windows, Linux and macOS.
+**[Try a lookup on the website](https://p6g9yhk6.github.io/rdap-ps/)**
 
-## Install
+![PowerShell running whois example.com: the domain's name, handle, status, events and nameservers, each as a property of one object](docs/lookup-dark.png)
 
-```powershell
-Install-Module RDAP -Scope CurrentUser
-```
+## Quick start
+
+1. Install it from the [PowerShell Gallery](https://www.powershellgallery.com/packages/RDAP), on Windows PowerShell 5.1 or PowerShell 7 (Windows, Linux, macOS): `Install-Module RDAP -Scope CurrentUser`
+2. Look something up: `whois example.com`
+3. Read what you need from the answer: `(whois example.com).nameservers.ldhName`
 
 ## Usage
 
@@ -62,6 +65,8 @@ The result is the raw RDAP response as a PowerShell object, so everything in it 
 (rdap example.com).nameservers.ldhName
 ```
 
+![PowerShell printing the events of example.com as a table, then a domain, an IP address and an AS number sent through the pipeline into one table](docs/objects-light.png)
+
 ## How it works
 
 Queries go to https://rdap.org, which redirects to the authoritative server listed in the IANA bootstrap files (https://data.iana.org/rdap/). Internationalized domain names are converted to punycode before the request.
@@ -83,31 +88,38 @@ RDAP results keep the normal RDAP fields, so `(rdap example.com).nameservers.ldh
 
 Failed lookups produce normal PowerShell errors (not found, rate limited, invalid query, connection error), so `-ErrorAction` and `try`/`catch` work as expected.
 
-Note: on Linux and macOS the `whois` alias takes priority over the system whois command while the module is loaded. Call it by full path (for example `/usr/bin/whois`) or run `Remove-Item Alias:whois` if you need the original.
+![PowerShell looking up nic.it, a TLD without RDAP: the source is whois, the server whois.nic.it, and the record is there as text](docs/fallback-dark.png)
 
-## Development
+## Good to know
 
-`build.ps1` runs the same checks as CI and installs the pinned Pester and PSScriptAnalyzer versions if they are missing:
+- **The `whois` alias hides the system's whois** on Linux and macOS while the module is loaded. Call that one by its full path (for example `/usr/bin/whois`) or run `Remove-Item Alias:whois`.
+- **Port 43 is not encrypted.** Queries go over HTTPS except for TLDs without RDAP and with `-Legacy`. `-NoWhoisFallback` keeps everything on HTTPS.
+- **Registries limit how often you can ask.** So does rdap.org. A long list may end in "rate limited" errors: slow down, or ask the registry directly with `-Server`.
+- **Dates depend on the PowerShell version.** PowerShell 7 turns them into `DateTime` objects, Windows PowerShell 5.1 leaves them as text.
+- **Names and contacts are often missing.** Most registries redact them, over RDAP and whois alike.
+- **The website's lookup is a small copy in JavaScript.** A browser can't open port 43, so it goes from RDAP straight to DNS.
+
+## Build
+
+There is nothing to compile: `Import-Module ./RDAP.psd1 -Force` runs the module from a clone. `build.ps1` runs the same checks as CI and installs the pinned Pester and PSScriptAnalyzer versions if they are missing:
 
 ```powershell
-./build.ps1              # PSScriptAnalyzer and the offline Pester tests
-./build.ps1 -Task Lint   # PSScriptAnalyzer only
-./build.ps1 -Task Live   # real lookups against the registries
+./build.ps1                      # PSScriptAnalyzer and the offline Pester tests
+./build.ps1 -Task Stage, Smoke   # installs a copy as it is published and uses it against local servers
+./build.ps1 -Task Live           # real lookups against the registries
 ```
 
-The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them on Linux and Windows with PowerShell 7, and on Windows PowerShell 5.1. The live tests run weekly.
+The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them and the smoke test on Linux and Windows with PowerShell 7, and on Windows PowerShell 5.1. The live tests run weekly and check every RDAP server in the override table of `Get-RDAPData`.
 
-`Data/WhoisServers.txt` is rebuilt from the IANA root zone database every month by `tools/Update-WhoisServers.ps1`; the [whois data workflow](.github/workflows/whois-data.yml) opens a pull request when it changed. The live tests check every RDAP server in the override table of `Get-RDAPData`.
+`Data/WhoisServers.txt` is rebuilt from the IANA root zone database every month by `tools/Update-WhoisServers.ps1`; the [whois data workflow](.github/workflows/whois-data.yml) opens a pull request when it changed.
 
-To release, bump `ModuleVersion` and `ReleaseNotes` in `RDAP.psd1`, then push a matching tag (`v1.2.3`). The release workflow runs CI again, publishes to the PowerShell Gallery and creates the GitHub release.
+The website is in `site/`: `npm ci`, then `npm run site` builds it to `_site/` and `npm run test:site` tests it in headless Chrome. `npm run media` takes the pictures again, from the real module.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+## Contributing
 
-## Links
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. The [code of conduct](CODE_OF_CONDUCT.md) applies everywhere in the project, and [ACCESSIBILITY.md](ACCESSIBILITY.md) says what works on the website and what doesn't yet.
 
-- RDAP overview from ICANN: https://www.icann.org/rdap
-- ICANN reference client: https://github.com/icann/icann-rdap
-- SWITCH RDAP for .ch and .li: https://www.nic.ch/whois/rdap/
+More about RDAP: [ICANN's overview](https://www.icann.org/rdap), [ICANN's reference client](https://github.com/icann/icann-rdap), [SWITCH's RDAP for .ch and .li](https://www.nic.ch/whois/rdap/).
 
 ## License
 

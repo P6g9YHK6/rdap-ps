@@ -37,9 +37,17 @@ Describe 'Module manifest' {
         $data = $manifest.PrivateData.PSData
         $data.ProjectUri | Should -Be 'https://github.com/P6g9YHK6/rdap-ps'
         $data.LicenseUri | Should -Not -BeNullOrEmpty
+        $manifest.Copyright | Should -BeLike '*MPL-2.0*'
+        Get-Content (Join-Path $root 'LICENSE') -TotalCount 1 | Should -Be 'Mozilla Public License Version 2.0'
         $data.IconUri | Should -Not -BeNullOrEmpty
         $data.ReleaseNotes | Should -Not -BeNullOrEmpty
         $data.Tags | Should -Contain 'RDAP'
+    }
+
+    It 'has the same description as the README and the website' {
+        $text = [regex]::Escape($manifest.Description)
+        Join-Path $root 'README.md' | Should -FileContentMatch "^$text$"
+        Join-Path $root 'site/index.html' | Should -FileContentMatch "content=""$text"
     }
 }
 
@@ -109,12 +117,13 @@ Describe 'Whois server table' {
 
 Describe 'Repository files' {
     BeforeAll {
-        $files = Get-ChildItem $root -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1', '*.md', '*.txt', '*.yml' |
-            Where-Object FullName -NotMatch '[\\/]\.git[\\/]'
+        $files = Get-ChildItem $root -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1', '*.md', '*.txt', '*.yml', '*.html', '*.css', '*.js', '*.mjs', '*.sh', '*.toml' |
+            Where-Object FullName -NotMatch '[\\/](\.git|node_modules|out|_site)[\\/]'
     }
 
     It 'has no non ASCII characters in <_.Name>' -ForEach @(
-        Get-ChildItem (Split-Path $PSScriptRoot -Parent) -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1'
+        Get-ChildItem (Split-Path $PSScriptRoot -Parent) -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1' |
+            Where-Object FullName -NotMatch '[\\/](node_modules|out)[\\/]'
     ) {
         # Windows PowerShell 5.1 reads BOM-less scripts as ANSI, so keep them ASCII
         $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
