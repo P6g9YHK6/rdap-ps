@@ -1,4 +1,4 @@
-# Lint, tests and the smoke test of the module on Linux and Windows, and the website in headless Chrome. The live
+# Lint, tests and the smoke test of the module on every PowerShell version, and the website in headless Chrome. The live
 # lookups against the real registries run every week and by hand. Also called by release.yml.
 name: CI
 
@@ -44,25 +44,86 @@ jobs:
         with:
           args: -color
 
+  versions:
+    name: List PowerShell versions
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      # The newest patch of every stable PowerShell since 6.0, so a new one is tested without a change here. Windows
+      # runs them all; the older ones need system libraries that current Linux no longer has.
+      - name: Newest patch of every version
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate 'repos/PowerShell/PowerShell/releases?per_page=100' > releases.json
+          matrix=$(jq -sc '
+            [ .[][] | select(.prerelease or .draft | not) | .tag_name
+              | capture("^v(?<a>[0-9]+)\\.(?<b>[0-9]+)\\.(?<c>[0-9]+)$") | map_values(tonumber) | select(.a >= 6) ]
+            | group_by([.a, .b]) | map(max_by(.c))
+            | map({version: "\(.a).\(.b).\(.c)", minor: "\(.a).\(.b)", n: (.a * 100 + .b)})
+            | {include: (map(. + {os: "windows", ext: "win-x64.zip"})
+              + map(select(.n >= 702) + {os: "ubuntu", ext: "linux-x64.tar.gz"}))}' releases.json)
+          # an empty or cut list must not pass as "everything tested"
+          [ "$(jq '.include | length' <<< "$matrix")" -ge 17 ]
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          jq -r '"PowerShell versions tested: 5.1, " + ([.include[].version] | unique_by(split(".") | map(tonumber)) | join(", "))' \
+            <<< "$matrix" | tee -a "$GITHUB_STEP_SUMMARY"
+
   test:
-    name: Test (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
+    name: Test (${{ matrix.os }}, PowerShell ${{ matrix.minor }})
+    needs: versions
+    runs-on: ${{ matrix.os }}-latest
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: Linux, PowerShell 7
-            os: ubuntu-latest
-            shell: pwsh
-          - name: Windows, PowerShell 7
-            os: windows-latest
-            shell: pwsh
-          - name: Windows, PowerShell 5.1
-            os: windows-latest
-            shell: powershell
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
     defaults:
       run:
-        shell: ${{ matrix.shell }}
+        # not the runner's own pwsh, whose modules a child of another version would pick up
+        shell: bash
+    env:
+      POWERSHELL_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get PowerShell ${{ matrix.version }}
+        env:
+          VERSION: ${{ matrix.version }}
+          FILE: PowerShell-${{ matrix.version }}-${{ matrix.ext }}
+        run: |
+          [ "$RUNNER_OS" = Linux ] && FILE=${FILE,,}
+          curl -sSfL --retry 3 -o "$FILE" "https://github.com/PowerShell/PowerShell/releases/download/v$VERSION/$FILE"
+          mkdir ../pwsh
+          if [ "$RUNNER_OS" = Linux ]; then tar xzf "$FILE" -C ../pwsh; chmod +x ../pwsh/pwsh; else unzip -q "$FILE" -d ../pwsh; fi
+          rm "$FILE"
+          got=$(../pwsh/pwsh -NoProfile -Command "\$PSVersionTable.PSVersion.ToString()" | tr -d '\r')
+          echo "Running PowerShell $got"
+          [ "$got" = "$VERSION" ]
+
+      - name: Pester
+        run: ../pwsh/pwsh -NoProfile -Command "./build.ps1 -Task Test -CI"
+
+      - name: Smoke test of the module as it is published
+        run: ../pwsh/pwsh -NoProfile -Command "./build.ps1 -Task Stage, Smoke -CI"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.os }}-${{ matrix.minor }}
+          path: TestResults.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  test-desktop:
+    name: Test (windows, PowerShell 5.1)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,7 +142,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-${{ matrix.os }}-${{ matrix.shell }}
+          name: test-results-windows-5.1
           path: TestResults.xml
           retention-days: 14
           if-no-files-found: ignore

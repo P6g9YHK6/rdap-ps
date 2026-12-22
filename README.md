@@ -111,7 +111,7 @@ There is nothing to compile: `Import-Module ./RDAP.psd1 -Force` runs the module 
 ./build.ps1 -Task Live           # real lookups against the registries
 ```
 
-The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them and the smoke test on Linux and Windows with PowerShell 7, and on Windows PowerShell 5.1. The live tests run weekly and check every RDAP server in the override table of `Get-RDAPData`.
+The offline tests mock every network call, except the whois client tests which talk to a local TCP server. CI runs them and the smoke test on Windows PowerShell 5.1 and on the newest patch of every PowerShell since 6.0 on Windows, and since 7.2 on Linux. The live tests run weekly and check every RDAP server in the override table of `Get-RDAPData`.
 
 `Data/WhoisServers.txt` is rebuilt from the IANA root zone database every month by `tools/Update-WhoisServers.ps1`; the [whois data workflow](.github/workflows/whois-data.yml) opens a pull request when it changed.
 

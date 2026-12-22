@@ -29,7 +29,7 @@ npm run site && npm run test:site   # also checks accessibility, see ACCESSIBILI
 
 If the module's output looks different afterwards, run `npm run media` and commit the new pictures. It makes real lookups.
 
-CI runs all of it on Linux and Windows with PowerShell 7 and on Windows PowerShell 5.1, plus shellcheck and actionlint. Each job writes its results in the run's summary.
+CI runs the tests on every PowerShell version since 5.1 (see [Build](README.md#build)), plus shellcheck and actionlint. Each job writes its results in the run's summary.
 
 The module has to keep working on Windows PowerShell 5.1: no PowerShell 7 only syntax in `Functions/` or `Private/`, and ASCII only. `tools/Update-WhoisServers.ps1` only runs in CI and may use PowerShell 7.
 
