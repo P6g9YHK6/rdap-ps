@@ -1,5 +1,5 @@
 // rdap-ps website test: the built site (scripts/site-build.mjs) served locally under the same path as on GitHub Pages,
-// opened in headless Chrome with stand-ins for IANA, the registries and DNS. Checks the console, that
+// opened in headless Chrome with stand-ins for IANA, the registries and DNS. Checks the console, the easter egg, that
 // nothing leaves the page before a command is run, and accessibility (axe-core) in light, dark and at phone width.
 //   node scripts/site-build.mjs && node Tests/browser/site_test.mjs [_site]     (SMOKE_OUT=folder keeps screenshots)
 import fs from 'node:fs';
@@ -240,6 +240,40 @@ try {
   await type(tab, 'whois example.com');
   await audit(tab, 'after a lookup');
 
+  // the easter egg, with reduced motion: straight to the last frame
+  tab.outside.length = 0;
+  check('whois whois answers', /survivedBy\s* : RDAP/.test(await type(tab, 'whois whois')));
+  check('without asking anyone', !tab.outside.length, tab.outside.join(', '));
+  const taps = (n) =>
+    tab.evaluate((count) => {
+      for (let i = 0; i < count; i++) document.querySelector('[data-egg]').click();
+    }, n);
+  await taps(6);
+  await new Promise((r) => setTimeout(r, 800));
+  check('six taps on the version do nothing', !(await tab.$('.egg')));
+  await taps(7);
+  await tab.waitForFunction(() => document.querySelector('.egg-hint')?.textContent, { timeout: 5000 });
+  check('seven taps open the door', /443/.test(await text(tab, '.egg-door')));
+  check('it is hidden from screen readers', (await tab.$eval('.egg', (e) => e.getAttribute('aria-hidden'))) === 'true');
+  await tab.click('.egg-door');
+  await tab.waitForFunction(() => /"/.test(document.querySelector('.egg-door').textContent.split('\n').pop()));
+  check('knocking gets an answer', true);
+  if (evidence) await tab.screenshot({ path: path.join(evidence, 'egg.png') });
+  await tab.keyboard.press('Escape');
+  await tab.waitForFunction(() => !document.querySelector('.egg'), { timeout: 3000 });
+  check('Esc puts the page back', true);
+  await tab.close();
+
+  // with motion the door really plays, and a key skips it
+  tab = await open(base, { motion: 'no-preference' });
+  await tab.$eval('#command', (e) => (e.value = 'whois whois'));
+  await tab.focus('#command');
+  await tab.keyboard.press('Enter');
+  await tab.waitForFunction(() => /\n {3}knock/.test(document.querySelector('.output').textContent), { timeout: 5000 });
+  check('the door is knocked on', true);
+  await tab.keyboard.press('Shift');
+  await tab.waitForFunction(() => /survivedBy/.test(document.querySelector('.output').textContent), { timeout: 2000 });
+  check('any key skips the scene', true);
   await tab.close();
 
   tab = await open(base, { scheme: 'dark' });

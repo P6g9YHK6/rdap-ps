@@ -16,6 +16,7 @@ rdap-ps should work for everyone, whether you see, hear, touch or type different
 
 - The pictures of PowerShell on the website and in the README are images. Their alt text says what they show, not every value in them
 - Long answers on a phone wrap in the middle of words
+- `whois whois` draws a short animation when it's typed in a console, which PowerShell can't hide from a screen reader. Any key skips it, and it never plays in scripts or pipelines
 - Automated checks can't tell how it sounds. It hasn't been tested by someone who relies on a screen reader, so reports are very welcome
 
 ## Reporting a problem

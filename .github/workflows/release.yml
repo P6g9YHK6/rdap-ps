@@ -68,7 +68,8 @@ jobs:
         shell: pwsh
         run: |
           $notes = (Import-PowerShellDataFile ./RDAP.psd1).PrivateData.PSData.ReleaseNotes
-          $text = "$notes`n"
+          # the easter egg's line opens every release (see the README's first and last lines)
+          $text = "*Port 43 sends its regards.*`n`n$notes`n"
           $text | Set-Content "$env:RUNNER_TEMP/notes.md"
           $text >> $env:GITHUB_STEP_SUMMARY
 

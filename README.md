@@ -8,6 +8,8 @@
 [![Whois data](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/whois-data.yml/badge.svg)](https://github.com/P6g9YHK6/rdap-ps/actions/workflows/whois-data.yml)
 [![License](https://img.shields.io/github/license/P6g9YHK6/rdap-ps)](LICENSE)
 
+_Knock, knock. Whois there? RDAP._
+
 PowerShell module for RDAP lookups, the modern replacement for whois: domains, IP addresses and AS numbers.
 
 **[Try a lookup on the website](https://p6g9yhk6.github.io/rdap-ps/)**
@@ -124,3 +126,5 @@ More about RDAP: [ICANN's overview](https://www.icann.org/rdap), [ICANN's refere
 ## License
 
 [MPL-2.0](LICENSE). Versions up to 1.0.2 were released under the MIT license.
+
+<p align="center"><i>Knock, knock. Nobody whois anymore.</i></p>

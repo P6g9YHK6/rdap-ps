@@ -1,5 +1,5 @@
 // rdap-ps website: copies site/ to the output folder (default _site/) with the module's version, the date and what's
-// new from RDAP.psd1 and the social preview. site.yml publishes the result.
+// new from RDAP.psd1, the frames of the easter egg and the social preview. site.yml publishes the result.
 //   node scripts/site-build.mjs [out]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -40,6 +40,7 @@ for (const [name, file] of [
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'site'), out, { recursive: true });
+fs.copyFileSync(path.join(root, 'Data', 'Farewell.txt'), path.join(out, 'farewell.txt'));
 fs.copyFileSync(path.join(root, 'docs', 'social-preview.png'), path.join(out, 'img', 'social-preview.png'));
 
 for (const name of fs.readdirSync(out, { recursive: true })) {

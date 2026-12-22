@@ -68,7 +68,7 @@ Describe 'Module exports' {
         @($manifest.ExportedAliases.Keys | Sort-Object) | Should -Be @('rdap', 'whois')
     }
 
-    It 'keeps the private helpers private' -ForEach 'Test-RdapTld', 'Invoke-WhoisQuery', 'Get-WhoisServer', 'Get-DnsDomainInfo' {
+    It 'keeps the private helpers private' -ForEach 'Test-RdapTld', 'Invoke-WhoisQuery', 'Get-WhoisServer', 'Get-DnsDomainInfo', 'Get-WhoisObituary', 'Get-FarewellFrame', 'Test-FarewellAudience', 'Show-WhoisFarewell' {
         Get-Command -Name $_ -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         & (Get-Module RDAP) { param($name) Get-Command -Name $name } $_ | Should -Not -BeNullOrEmpty
     }

@@ -113,6 +113,7 @@ try {
     Test-That 'the fallback keeps the whole answer' { (whois shop.example).whois -replace '\s+', ' ' } 'Domain: shop.example Status: ok'
     Test-That '-Legacy goes straight to whois' { (whois shop.example -Legacy).port43 } '127.0.0.1'
     Test-That 'the shipped whois table is there' { & (Get-Module RDAP) { $script:WhoisServers['it'] } } 'whois.nic.it'
+    Test-That 'whois whois answers' { (whois whois).name } 'WHOIS'
     $done = $true
 } catch {
     "FAIL the test did not reach its end: $_"

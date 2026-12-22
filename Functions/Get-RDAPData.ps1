@@ -91,6 +91,13 @@ function Get-RDAPData {
         foreach ($item in $Query) {
             $value = $item.Trim()
 
+            # Not a TLD, so no real lookup is lost
+            if ($value -eq 'whois' -and -not ($Type -or $Legacy -or $NoWhoisFallback -or $PSBoundParameters.ContainsKey('Server'))) {
+                if (Test-FarewellAudience -Invocation $MyInvocation) { Show-WhoisFarewell }
+                Get-WhoisObituary
+                continue
+            }
+
             $queryType = $Type
             if (-not $queryType) {
                 if ($value -match '^(?i:AS)?\d+$') {

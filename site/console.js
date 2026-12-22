@@ -1,6 +1,7 @@
 // The console on the page: reads whois, rdap and Get-RDAPData commands, runs them with lookup.js and prints the
 // answer the way PowerShell prints an object. Everything from a registry is added as text, never as HTML.
 import { lookup, LookupError } from './lookup.js';
+import { playDoor } from './door.js';
 
 const form = document.querySelector('.console form');
 const input = document.getElementById('command');
@@ -8,6 +9,20 @@ const output = document.querySelector('.console .output');
 const status = document.querySelector('.console .status');
 const route = document.querySelector('.route');
 const COMMAND = '(?:whois|rdap|get-rdapdata)';
+
+const OBITUARY = {
+  objectClassName: 'protocol',
+  handle: 'RFC812',
+  name: 'WHOIS',
+  status: ['retired'],
+  events: [
+    { eventAction: 'registration', eventDate: '1982-03-01' },
+    { eventAction: 'expiration', eventDate: '2025-01-28' },
+  ],
+  survivedBy: 'RDAP (RFC 9082, RFC 9083)',
+  port43: 'nobody home',
+  remarks: 'It answered everyone, in plain text, for 43 years.',
+};
 
 // whois example.com, or (rdap example.com).nameservers.ldhName
 export function parseCommand(line) {
@@ -116,18 +131,29 @@ async function run(line) {
   output.classList.remove('error');
   try {
     const { query, path } = parseCommand(line);
-    output.textContent = '';
-    status.textContent = 'Asking the registry.';
-    const start = performance.now();
-    const answer = await lookup(query, (host) => {
+    let answer;
+    if (/^whois$/i.test(query)) {
+      stops(['You', 'port 43'], 'asking');
+      status.textContent = 'Knocking on port 43.';
+      await playDoor(output);
       if (id !== running) return;
-      if (visited.at(-1) !== host) visited.push(host);
-      stops(visited, 'asking');
-    });
-    if (id !== running) return;
-    stops(visited, 'done');
-    const seconds = ((performance.now() - start) / 1000).toFixed(1);
-    status.textContent = `${visited.at(-1)} answered for ${query} in ${seconds} s.`;
+      answer = OBITUARY;
+      stops(['You', 'port 43', 'port 443'], 'done');
+      status.textContent = 'Nobody lives at port 43 anymore.';
+    } else {
+      output.textContent = '';
+      status.textContent = 'Asking the registry.';
+      const start = performance.now();
+      answer = await lookup(query, (host) => {
+        if (id !== running) return;
+        if (visited.at(-1) !== host) visited.push(host);
+        stops(visited, 'asking');
+      });
+      if (id !== running) return;
+      stops(visited, 'done');
+      const seconds = ((performance.now() - start) / 1000).toFixed(1);
+      status.textContent = `${visited.at(-1)} answered for ${query} in ${seconds} s.`;
+    }
     print(path.length ? read(answer, path) : answer);
   } catch (e) {
     if (id !== running) return;

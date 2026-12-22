@@ -502,6 +502,62 @@ footer i {
   align-items: center;
   min-height: 44px;
 }
+[data-egg] {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.egg {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  background: #06302f;
+  color: #8fe3dc;
+  cursor: pointer;
+  user-select: none;
+  animation: egg-in 0.4s;
+  transition: opacity 0.4s;
+}
+.egg-out {
+  opacity: 0;
+}
+@keyframes egg-in {
+  from {
+    opacity: 0;
+  }
+}
+.egg-door {
+  width: 43ch;
+  height: 12lh;
+  margin: 0;
+  font-size: min(2.1vw + 0.5rem, 4vh, 2rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.egg-hint {
+  min-height: 1.6em;
+  margin: 1.5rem 0 0;
+  padding-left: 3ch;
+  color: #fff;
+  font-family: 'Overpass Mono', monospace;
+  font-size: min(2.1vw + 0.5rem, 4vh, 2rem);
+}
+.egg-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  min-height: 44px;
+  padding: 0 1.2rem;
+  border: 2px solid #8fe3dc;
+  border-radius: 0.6rem;
+  background: none;
+  color: #fff;
+}
+
 @media (max-width: 760px) {
   .intro,
   .pair {
