@@ -48,13 +48,28 @@ function Add-JobSummary {
 }
 
 function Invoke-Lint {
-    param ([string]$Path)
-    # Its rules run in parallel and now and then lose Get-Command, which says nothing about the file
+    # The analyzer runs its rules in parallel and now and then loses Get-Command, which breaks the session it runs in
+    # and says nothing about the code. So it gets a process of its own, and another try when that happens.
+    $script = {
+        param ($Root, $Version)
+        $ErrorActionPreference = 'Stop'
+        Import-Module PSScriptAnalyzer -RequiredVersion $Version
+        $files = @(Get-ChildItem $Root -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1' |
+                Where-Object FullName -NotMatch '[\\/](node_modules|out|_site)[\\/]')
+        foreach ($file in $files) {
+            Invoke-ScriptAnalyzer -Path $file.FullName -Settings (Join-Path $Root 'PSScriptAnalyzerSettings.psd1') |
+                Select-Object ScriptName, Line, @{ n = 'Severity'; e = { "$($_.Severity)" } }, RuleName, Message
+        }
+    }
     for ($attempt = 1; ; $attempt++) {
+        $job = Start-Job -ScriptBlock $script -ArgumentList $PSScriptRoot, $requirements.PSScriptAnalyzer
         try {
-            return Invoke-ScriptAnalyzer -Path $Path -Settings (Join-Path $PSScriptRoot 'PSScriptAnalyzerSettings.psd1')
+            return Receive-Job $job -Wait -ErrorAction Stop | Select-Object ScriptName, Line, Severity, RuleName, Message
         } catch {
             if ($attempt -ge 5 -or "$_" -notlike "*'Get-Command' is not recognized*") { throw }
+            Write-Host 'PSScriptAnalyzer lost Get-Command, trying again'
+        } finally {
+            Remove-Job $job -Force
         }
     }
 }
@@ -97,9 +112,7 @@ foreach ($step in $Task) {
     switch ($step) {
         'Lint' {
             Import-Requirement PSScriptAnalyzer
-            $findings = Get-ChildItem $PSScriptRoot -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1' |
-                Where-Object FullName -NotMatch '[\\/](node_modules|out|_site)[\\/]' |
-                ForEach-Object { Invoke-Lint -Path $_.FullName }
+            $findings = Invoke-Lint
             $findings | Format-Table -AutoSize -Wrap ScriptName, Line, Severity, RuleName, Message | Out-String | Write-Host
             Write-Host "PSScriptAnalyzer: $(@($findings).Count) finding(s)"
             $summary = @("### PSScriptAnalyzer: $(@($findings).Count) finding(s)")
