@@ -1,0 +1,72 @@
+# The website (site/) on GitHub Pages: p6g9yhk6.github.io/rdap-ps/
+# Published after a release went out (this runs on main, the only branch GitHub lets publish to Pages by default, which
+# a workflow started by the tag itself couldn't do), or by hand. CI builds and tests it on every push without
+# publishing. The repo variable PUBLISH_SITE=false stops publishing.
+name: Site
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# publishes: never cut short
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # a tag push, not a dry run started by hand
+    if: >-
+      vars.PUBLISH_SITE != 'false' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # the build reads the date of the version's tag
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: node scripts/site-build.mjs _site
+
+      - name: Test in headless Chrome (lookups, keyboard, phone width, axe-core)
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: node Tests/browser/site_test.mjs _site | tee -a "$RUNNER_TEMP/tests.log"
+
+      - name: Summary
+        if: always()
+        run: scripts/test-summary.sh "Website" "$RUNNER_TEMP/tests.log"
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+          # .well-known/security.txt is a hidden folder
+          include-hidden-files: true
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

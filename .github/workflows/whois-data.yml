@@ -10,16 +10,24 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  # keepalive step below
-  actions: write
+  contents: read
+
+# opens a pull request: never cut short
+concurrency:
+  group: whois-data
+  cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      # keepalive step below
+      actions: write
     steps:
-      - uses: actions/checkout@v7
+      # keeps its credentials: the last step pushes a branch
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # GitHub disables scheduled workflows after 60 days without repository
       # activity, which would stop this update and CI's weekly live run.
@@ -40,7 +48,7 @@ jobs:
         id: diff
         run: |
           if git diff --quiet Data/WhoisServers.txt; then echo "changed=0"; else echo "changed=1"; fi >> "$GITHUB_OUTPUT"
-          git diff --stat Data/WhoisServers.txt
+          git diff --stat Data/WhoisServers.txt | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Offline tests
         if: steps.diff.outputs.changed == '1'
@@ -56,9 +64,9 @@ jobs:
           git config user.name "P6g9YHK6"
           git config user.email "17877371+P6g9YHK6@users.noreply.github.com"
           git switch -c "$branch"
-          git commit -q -am "update whois servers from iana"
+          git commit -q -am "fix: Update the whois server table from IANA"
           git push -q -f origin "$branch"
           if ! gh pr view "$branch" > /dev/null 2>&1; then
-            gh pr create --head "$branch" --title "update whois servers from iana" \
+            gh pr create --head "$branch" --title "fix: Update the whois server table from IANA" \
               --body "Monthly rebuild of \`Data/WhoisServers.txt\` by \`tools/Update-WhoisServers.ps1\`. The offline tests passed in the workflow run. Release a new version after merging."
           fi

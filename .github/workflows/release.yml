@@ -1,3 +1,6 @@
+# Turns a version tag (v1.1.0, pushed by scripts/release.sh) into a release: runs CI again, checks the version,
+# publishes to the PowerShell Gallery and creates the GitHub Release with ReleaseNotes from RDAP.psd1. site.yml
+# publishes the website once this passed. Started by hand it only builds and checks, unless dry_run is off on a tag.
 name: Release
 
 on:
@@ -13,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# publishes: never cut short
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
@@ -26,28 +34,43 @@ jobs:
     env:
       PUBLISH: ${{ github.ref_type == 'tag' && !inputs.dry_run }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the check compares with the previous tag and main
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Check version
+      - name: Release check
+        if: github.ref_type == 'tag'
+        run: scripts/check-release.sh "${GITHUB_REF_NAME#v}" | tee -a "$RUNNER_TEMP/tests.log"
+
+      - name: Summary
+        if: always() && github.ref_type == 'tag'
+        run: scripts/test-summary.sh "Release $GITHUB_REF_NAME" "$RUNNER_TEMP/tests.log"
+
+      - name: Not on the gallery yet
         id: version
         shell: pwsh
         run: |
           $version = (Import-PowerShellDataFile ./RDAP.psd1).ModuleVersion
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
-              throw "Tag $env:GITHUB_REF_NAME does not match ModuleVersion $version in RDAP.psd1"
-          }
-          if (Find-Module RDAP -RequiredVersion $version -ErrorAction SilentlyContinue) {
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and (Find-Module RDAP -RequiredVersion $version -ErrorAction SilentlyContinue)) {
               throw "RDAP $version is already on the PowerShell Gallery"
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Stage module
+      - name: Stage and smoke test
         shell: pwsh
         run: |
-          $out = New-Item out/RDAP -ItemType Directory -Force
-          Copy-Item RDAP.psd1, RDAP.psm1, LICENSE, Functions, Private, Data -Destination $out -Recurse
-          Test-ModuleManifest out/RDAP/RDAP.psd1
+          ./build.ps1 -Task Stage, Smoke -CI
           Get-ChildItem out/RDAP -Recurse -File | Select-Object -ExpandProperty FullName
+
+      - name: Release notes
+        shell: pwsh
+        run: |
+          $notes = (Import-PowerShellDataFile ./RDAP.psd1).PrivateData.PSData.ReleaseNotes
+          $text = "$notes`n"
+          $text | Set-Content "$env:RUNNER_TEMP/notes.md"
+          $text >> $env:GITHUB_STEP_SUMMARY
 
       - name: Publish
         if: env.PUBLISH == 'true'
@@ -61,4 +84,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "$GITHUB_REF_NAME" --title "RDAP $VERSION" --generate-notes --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" --title "RDAP $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

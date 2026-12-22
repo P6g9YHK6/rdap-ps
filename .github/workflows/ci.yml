@@ -1,9 +1,19 @@
+# Lint, tests and the smoke test of the module on Linux and Windows, and the website in headless Chrome. The live
+# lookups against the real registries run every week and by hand. Also called by release.yml.
 name: CI
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
   pull_request:
+    paths-ignore:
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
   schedule:
     # Weekly live run against the real registries
     - cron: '17 5 * * 1'
@@ -18,14 +28,21 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: PSScriptAnalyzer
         shell: pwsh
-        run: ./build.ps1 -Task Lint
+        run: ./build.ps1 -Task Lint -CI
 
-      - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+      - name: actionlint (with shellcheck on the run steps)
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
 
   test:
     name: Test (${{ matrix.name }})
@@ -47,7 +64,9 @@ jobs:
       run:
         shell: ${{ matrix.shell }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Version
         run: $PSVersionTable
@@ -55,12 +74,58 @@ jobs:
       - name: Pester
         run: ./build.ps1 -Task Test -CI
 
+      - name: Smoke test of the module as it is published
+        run: ./build.ps1 -Task Stage, Smoke -CI
+
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-${{ matrix.os }}-${{ matrix.shell }}
           path: TestResults.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  site:
+    name: Website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the build reads the date of the version's tag
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: prettier
+        run: npx prettier --check .
+
+      - name: Build
+        run: node scripts/site-build.mjs _site
+
+      - name: Test in headless Chrome (lookups, keyboard, phone width, axe-core)
+        env:
+          CHROME: /usr/bin/google-chrome
+          SMOKE_OUT: ${{ runner.temp }}/browser
+        run: node Tests/browser/site_test.mjs _site | tee -a "$RUNNER_TEMP/tests.log"
+
+      - name: Summary
+        if: always()
+        run: scripts/test-summary.sh "Website" "$RUNNER_TEMP/tests.log"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website-screenshots
+          path: ${{ runner.temp }}/browser
+          retention-days: 14
           if-no-files-found: ignore
 
   live:
@@ -69,7 +134,9 @@ jobs:
     if: github.workflow == 'CI' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Pester
         shell: pwsh
@@ -77,8 +144,9 @@ jobs:
 
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: live-results
           path: LiveResults.xml
+          retention-days: 14
           if-no-files-found: ignore
