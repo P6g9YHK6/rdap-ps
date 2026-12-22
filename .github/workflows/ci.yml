@@ -97,7 +97,13 @@ jobs:
           [ "$RUNNER_OS" = Linux ] && FILE=${FILE,,}
           curl -sSfL --retry 3 -o "$FILE" "https://github.com/PowerShell/PowerShell/releases/download/v$VERSION/$FILE"
           mkdir ../pwsh
-          if [ "$RUNNER_OS" = Linux ]; then tar xzf "$FILE" -C ../pwsh; chmod +x ../pwsh/pwsh; else unzip -q "$FILE" -d ../pwsh; fi
+          if [ "$RUNNER_OS" = Linux ]; then
+            tar xzf "$FILE" -C ../pwsh
+            chmod +x ../pwsh/pwsh
+          else
+            # Windows' own tar reads zip files, the one in Git Bash doesn't
+            "$SYSTEMROOT/System32/tar.exe" -xf "$FILE" -C ../pwsh
+          fi
           rm "$FILE"
           got=$(../pwsh/pwsh -NoProfile -Command "\$PSVersionTable.PSVersion.ToString()" | tr -d '\r')
           echo "Running PowerShell $got"
