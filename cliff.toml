@@ -1,0 +1,28 @@
+# git-cliff config: the ReleaseNotes scripts/release.sh writes to RDAP.psd1 (shown on the PowerShell Gallery, the GitHub
+# Release and the website) come from the commit types, and so does the next version: feat -> minor, fix and the rest ->
+# patch, a "!" after the type or a BREAKING CHANGE footer -> major. Tags are v1.1.0.
+
+[changelog]
+body = """
+{% for commit in commits | unique(attribute="message") %}\
+- {% if commit.breaking %}Breaking: {% endif %}{{ commit.message | split(pat="\n") | first | trim }}
+{% endfor %}\
+"""
+trim = true
+
+[git]
+conventional_commits = true
+# Commits from before the types, "egg" and merges say nothing to someone upgrading
+filter_unconventional = true
+protect_breaking_commits = true
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^release:", skip = true },
+  { message = "^(feat|fix|docs)", group = "Changes" },
+  { message = "^(chore|test|ci|style|refactor|build)", skip = true },
+]
+
+[bump]
+features_always_bump_minor = true
+breaking_always_bump_major = true
