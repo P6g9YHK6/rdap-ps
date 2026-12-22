@@ -1,10 +1,29 @@
 version: 2
 
+# PRs on Monday morning, minor and patch updates grouped per ecosystem so a week of bumps is one PR; a major version
+# comes on its own. dependabot-merge.yml merges them once CI passed on them.
 updates:
+  # test and media tools of the website only (package.json), nothing the module ships
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+    groups:
+      npm:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']
+        update-types: ['minor', 'patch']
