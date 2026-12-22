@@ -4,7 +4,7 @@
     ModuleVersion = '1.0.2'
     GUID = '4a8c98ca-3faa-4390-8c32-ef7baa7b5131'
     Author = 'P6g9YHK6'
-    Copyright = '(c) 2026 P6g9YHK6. MIT License.'
+    Copyright = '(c) 2026 P6g9YHK6. MPL-2.0.'
     Description = 'RDAP (modern whois) lookups for domains, IP addresses and AS numbers, with automatic type detection and whois/rdap aliases.'
     PowerShellVersion = '5.1'
     CompatiblePSEditions = @('Desktop', 'Core')

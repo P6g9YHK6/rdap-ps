@@ -111,4 +111,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECUR
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MPL-2.0](LICENSE). Versions up to 1.0.2 were released under the MIT license.

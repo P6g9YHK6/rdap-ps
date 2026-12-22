@@ -29,4 +29,4 @@ Bump `ModuleVersion` and `ReleaseNotes` in `RDAP.psd1`, then push a matching tag
 
 - Match the surrounding code; `PSScriptAnalyzerSettings.psd1` covers the basics
 - Keep pull requests focused on one thing
-- Contributions are under the [MIT license](LICENSE), same as the rest of the project
+- Contributions are under the [MPL-2.0](LICENSE), same as the rest of the project
