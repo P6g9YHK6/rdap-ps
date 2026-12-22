@@ -30,7 +30,8 @@ BeforeAll {
                     $stream = $client.GetStream()
                     $buffer = New-Object byte[] 1024
                     $data = ''
-                    while (-not $data.EndsWith("`n")) {
+                    # Ordinal: some ICU versions see CRLF as one character, which doesn't end with LF
+                    while (-not $data.EndsWith("`n", [System.StringComparison]::Ordinal)) {
                         $count = $stream.Read($buffer, 0, $buffer.Length)
                         if ($count -le 0) { break }
                         $data += [System.Text.Encoding]::ASCII.GetString($buffer, 0, $count)

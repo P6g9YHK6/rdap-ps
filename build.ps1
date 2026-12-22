@@ -27,6 +27,10 @@ $requirements = @{
     Pester           = '6.3.0'
     PSScriptAnalyzer = '1.25.0'
 }
+# Pester 6 needs .NET 8 or Windows PowerShell; the tests run on Pester 5 as well
+if ($PSVersionTable.PSEdition -eq 'Core' -and $PSVersionTable.PSVersion -lt [version]'7.4') {
+    $requirements.Pester = '5.7.1'
+}
 $staged = Join-Path $PSScriptRoot 'out/RDAP'
 
 function Import-Requirement {

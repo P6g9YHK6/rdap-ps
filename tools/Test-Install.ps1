@@ -5,8 +5,8 @@
 .DESCRIPTION
     Copies the module to a new folder on PSModulePath, imports it by name and runs
     the commands from the README against RDAP and whois servers started here, so no
-    registry has to be up. One line per check, "ok" or "FAIL". Works in Windows
-    PowerShell 5.1 and PowerShell 7. Run it with ./build.ps1 -Task Stage, Smoke
+    registry has to be up. One line per check, "ok" or "FAIL". Works in every
+    version the module supports. Run it with ./build.ps1 -Task Stage, Smoke
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingPositionalParameters', '', Justification = 'A check reads as one sentence')]
 [CmdletBinding()]
@@ -32,9 +32,13 @@ function Test-That {
 # Answers HTTP requests for RDAP, and anything else as a whois query
 $server = {
     param ($Listener, $Answers)
-    while ($true) {
-        # Accepting fails once the test stops the listener, which ends the loop
-        try { $client = $Listener.AcceptTcpClient() } catch { return }
+    while (-not $Answers.stop) {
+        # Not a blocking accept: before PowerShell 7.1 stopping the listener doesn't end one
+        if (-not $Listener.Pending()) {
+            Start-Sleep -Milliseconds 10
+            continue
+        }
+        $client = $Listener.AcceptTcpClient()
         try {
             $stream = $client.GetStream()
             $stream.ReadTimeout = 5000
@@ -66,6 +70,8 @@ $answers = @{
     '/ip/192.0.2.0/24'     = '{"objectClassName":"ip network","handle":"NET-192-0-2-0-1","name":"TEST-NET-1"}'
     '/autnum/64496'        = '{"objectClassName":"autnum","handle":"AS64496","startAutnum":64496}'
 }
+# read by the server while the test runs, to know when to stop
+$answers = [hashtable]::Synchronized($answers)
 
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
 $modules = Join-Path ([System.IO.Path]::GetTempPath()) ('rdap-smoke-' + [guid]::NewGuid().ToString('N'))
@@ -120,8 +126,9 @@ try {
 } finally {
     $env:PSModulePath = $modulePath
     Remove-Module RDAP -ErrorAction SilentlyContinue
-    $listener.Stop()
+    $answers.stop = $true
     $worker.Dispose()
+    $listener.Stop()
     if (Test-Path $modules) { Remove-Item $modules -Recurse -Force }
 }
 
