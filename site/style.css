@@ -1,0 +1,579 @@
+/* rdap-ps website: "The redirect". The logo's route (ring, turn, dot) is also the console's list of servers asked and
+   the steps of a lookup. Themes: the system's, or light / dark from the button (data-theme on <html>, for this visit
+   only). Colours keep 4.5:1 contrast in both. */
+@font-face {
+  font-family: Figtree;
+  src: url(fonts/figtree.woff2) format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Overpass Mono';
+  src: url(fonts/overpass-mono.woff2) format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  --teal: #0c5a58;
+  --mint: #8fe3dc;
+  --coral: #ff8166;
+  --deep: #06302f;
+  --bg: #fff;
+  --fg: #0a3433;
+  --muted: #3d5f5e;
+  --soft: #e2f6f4;
+  --line: #a9d3d0;
+  --accent: #0c5a58;
+  --on-accent: #fff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #06302f;
+    --fg: #eafaf8;
+    --muted: #b3d6d3;
+    --soft: #0b4442;
+    --line: #2b6b68;
+    --accent: #8fe3dc;
+    --on-accent: #06302f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #06302f;
+  --fg: #eafaf8;
+  --muted: #b3d6d3;
+  --soft: #0b4442;
+  --line: #2b6b68;
+  --accent: #8fe3dc;
+  --on-accent: #06302f;
+  color-scheme: dark;
+}
+@media (prefers-contrast: more) {
+  :root {
+    --muted: var(--fg) !important;
+    --line: var(--fg) !important;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    18px/1.6 Figtree,
+    system-ui,
+    sans-serif;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+  font-weight: 700;
+  margin: 0 0 1.5rem;
+}
+h3 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0 0 0.6rem;
+}
+p {
+  max-width: 68ch;
+  margin: 0 0 1rem;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+:is(a, button, main, input, .output):focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
+}
+main:focus:not(:focus-visible) {
+  outline: none;
+}
+code,
+pre,
+.console form,
+.output,
+.examples button {
+  font-family: 'Overpass Mono', ui-monospace, Consolas, monospace;
+}
+p code,
+li code {
+  font-size: 0.93em;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+.hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -5rem;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  background: var(--deep);
+  color: #fff;
+}
+.skip:focus {
+  top: 1rem;
+}
+
+.top,
+main > section,
+footer {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding-block: 1rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--fg);
+  text-decoration: none;
+}
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+  margin-left: auto;
+}
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.top nav a:hover {
+  text-decoration: underline;
+}
+.theme {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+}
+.theme svg {
+  width: 24px;
+}
+
+main > section {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+.hero h1 {
+  font-size: clamp(2.7rem, 8.2vw, 6.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  margin: 0 0 2rem;
+  max-width: 13ch;
+}
+main > .hero {
+  padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(2rem, 4vw, 3rem);
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem 3rem;
+  align-items: start;
+}
+.lead {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.install code {
+  padding: 0.7rem 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.copy,
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.2rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.6rem;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.copy,
+.button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* The console keeps its own colours in both themes, like a terminal */
+main > .console {
+  --accent: var(--mint);
+  width: min(74rem, 100% - 2rem);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 1.6rem;
+  background: var(--teal);
+  color: #fff;
+}
+.console h2 {
+  font-size: 1.35rem;
+  margin-bottom: 1rem;
+}
+.console form {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.1rem;
+}
+.console label {
+  color: var(--mint);
+  font-weight: 700;
+}
+.console input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 1rem;
+  border: 2px solid var(--mint);
+  border-radius: 0.6rem;
+  background: var(--deep);
+  color: #fff;
+  font: inherit;
+}
+.console form button {
+  min-height: 52px;
+  padding: 0 1.6rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--coral);
+  color: var(--deep);
+  font:
+    700 1.05rem Figtree,
+    sans-serif;
+}
+
+/* The logo as a list of servers: ring where the query starts, dot where it was answered */
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 1.6rem 0 0.4rem;
+  padding: 0;
+}
+.route li {
+  position: relative;
+  min-width: 9.5rem;
+  padding: 1.7rem 1.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+.route li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.route li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 18px;
+  right: 0;
+  height: 6px;
+  background: var(--mint);
+}
+.route li:not(:first-child)::before {
+  border-color: var(--mint);
+}
+.route[data-state='done'] li:last-child::before {
+  border-color: var(--coral);
+  background: var(--coral);
+}
+.route[data-state='asking'] li:last-child::before {
+  animation: asking 0.9s ease-in-out infinite alternate;
+}
+@keyframes asking {
+  to {
+    transform: scale(0.6);
+  }
+}
+.status {
+  min-height: 1.6em;
+  margin: 0 0 0.8rem;
+  color: #d7f5f2;
+}
+.output {
+  min-height: 12rem;
+  max-height: 30rem;
+  overflow: auto;
+  padding: 1rem 1.1rem;
+  border-radius: 0.8rem;
+  background: var(--deep);
+  color: #eafaf8;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.output.error {
+  color: #ffc2b4;
+}
+.object + .object {
+  margin-top: 1.2em;
+}
+.row {
+  padding-left: calc(var(--key) + 3ch);
+  text-indent: calc(-1 * (var(--key) + 3ch));
+}
+.row .key {
+  display: inline-block;
+  min-width: var(--key);
+  text-indent: 0;
+  color: var(--mint);
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.examples button {
+  min-height: 44px;
+  padding: 0.3rem 0.9rem;
+  border: 2px solid var(--mint);
+  border-radius: 0.6rem;
+  background: none;
+  color: #fff;
+  font-size: 0.95rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.examples button:hover {
+  background: var(--deep);
+}
+.note {
+  margin: 0;
+  color: #d7f5f2;
+  font-size: 0.95rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1.25rem 3rem;
+  align-items: center;
+}
+.pair + .pair {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+.pair img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.8rem;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 48rem;
+}
+.steps li {
+  position: relative;
+  padding: 0 0 1.8rem 3rem;
+}
+.steps li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0.2rem;
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 1.2rem;
+  bottom: -0.3rem;
+  width: 6px;
+  background: var(--line);
+}
+.steps li:last-child {
+  padding-bottom: 0;
+}
+.steps li:last-child::before {
+  border-color: var(--coral);
+  background: var(--coral);
+}
+
+.news ul,
+.links {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+.news li {
+  max-width: 68ch;
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  padding: 0;
+  list-style: none;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+footer {
+  padding-block: 2.5rem;
+  color: var(--muted);
+}
+footer i {
+  font-size: 1.15rem;
+}
+.small {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.small a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  .intro,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .theme {
+    margin-left: auto;
+    order: 1;
+  }
+  .top nav {
+    order: 2;
+    width: 100%;
+    margin: 0;
+  }
+  .console form {
+    flex-wrap: wrap;
+  }
+  .console form button {
+    width: 100%;
+  }
+  .route {
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .route li {
+    padding: 0 0 0 2rem;
+  }
+  .route li:not(:last-child)::after {
+    top: 18px;
+    bottom: -0.9rem;
+    left: 7px;
+    right: auto;
+    width: 6px;
+    height: auto;
+  }
+  .output {
+    font-size: 0.85rem;
+  }
+  .row {
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+  .row .key {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .route li::before,
+  .steps li::before {
+    border-color: CanvasText;
+  }
+  .route li::after,
+  .steps li::after {
+    background: CanvasText !important;
+  }
+  .console,
+  .output {
+    border: 1px solid;
+  }
+}

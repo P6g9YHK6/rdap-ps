@@ -1,0 +1,11 @@
+/* TEAM */
+Maintainer: P6g9YHK6
+Site: https://github.com/P6g9YHK6
+
+/* THANKS */
+rdap.org, IANA and every registry that answers
+Fonts: Figtree and Overpass Mono (SIL Open Font License, fonts/OFL.txt)
+
+/* SITE */
+Last update: {{DATE}}
+Standards: HTML, CSS, no cookies, no tracking

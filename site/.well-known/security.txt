@@ -1,0 +1,5 @@
+Contact: https://github.com/P6g9YHK6/rdap-ps/security/advisories/new
+Policy: https://github.com/P6g9YHK6/rdap-ps/security/policy
+Preferred-Languages: en, fr
+Canonical: https://p6g9yhk6.github.io/rdap-ps/.well-known/security.txt
+Expires: {{EXPIRES}}

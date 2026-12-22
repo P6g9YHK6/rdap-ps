@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>rdap-ps: whois for PowerShell, over RDAP</title>
+    <meta
+      name="description"
+      content="PowerShell module for RDAP lookups, the modern replacement for whois: domains, IP addresses and AS numbers. Try a lookup on the page."
+    />
+    <link rel="canonical" href="https://p6g9yhk6.github.io/rdap-ps/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="rdap-ps" />
+    <meta property="og:title" content="Whois, but it answers in objects." />
+    <meta
+      property="og:description"
+      content="PowerShell module for RDAP lookups, the modern replacement for whois: domains, IP addresses and AS numbers."
+    />
+    <meta property="og:url" content="https://p6g9yhk6.github.io/rdap-ps/" />
+    <meta property="og:image" content="https://p6g9yhk6.github.io/rdap-ps/img/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="rdap-ps: Whois, but it answers in objects. Next to it, the answer for example.com in PowerShell"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0c5a58" />
+    <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/overpass-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "rdap-ps",
+        "alternateName": "RDAP",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, Linux, macOS (PowerShell 5.1 or 7)",
+        "softwareVersion": "{{VERSION}}",
+        "license": "https://spdx.org/licenses/MPL-2.0.html",
+        "url": "https://p6g9yhk6.github.io/rdap-ps/",
+        "downloadUrl": "https://www.powershellgallery.com/packages/RDAP",
+        "codeRepository": "https://github.com/P6g9YHK6/rdap-ps",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32" /> rdap-ps</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#privacy">Privacy</a>
+        <a href="https://github.com/P6g9YHK6/rdap-ps">GitHub</a>
+      </nav>
+      <button class="theme" type="button" aria-label="Theme: automatic" title="Theme: automatic">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+        </svg>
+      </button>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero">
+        <h1>Whois, but it answers in objects.</h1>
+        <div class="intro">
+          <p class="lead">
+            PowerShell module for RDAP lookups, the modern replacement for whois: domains, IP addresses and AS numbers.
+          </p>
+          <div class="install">
+            <code id="cmd">Install-Module RDAP -Scope CurrentUser</code>
+            <button type="button" class="copy" data-copy="cmd">Copy</button>
+            <span class="copied" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="console" aria-labelledby="console-title">
+        <h2 id="console-title">Try it here</h2>
+        <form>
+          <label for="command">PS&gt;<span class="hidden"> command</span></label>
+          <input
+            id="command"
+            value="whois example.com"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="go"
+            aria-describedby="console-note"
+          />
+          <button type="submit">Run</button>
+        </form>
+        <ol class="route" aria-label="Servers asked">
+          <li>You</li>
+          <li>data.iana.org</li>
+          <li>the registry</li>
+        </ol>
+        <p class="status" role="status"></p>
+        <div class="output" role="region" aria-label="Answer" tabindex="0">Press Run to ask the registry itself.</div>
+        <div class="examples">
+          <button type="button" data-command="rdap 1.1.1.1">rdap 1.1.1.1</button>
+          <button type="button" data-command="rdap AS13335">rdap AS13335</button>
+          <button type="button" data-command="whois nic.it">whois nic.it</button>
+          <button type="button" data-command="(rdap example.com).nameservers.ldhName">
+            (rdap example.com).nameservers.ldhName
+          </button>
+        </div>
+        <p id="console-note" class="note">
+          This is a small copy of the module in JavaScript. When you run a command, your browser sends what you typed to
+          the registry, or to Cloudflare's or Google's DNS if the TLD has no RDAP.
+          <noscript><strong>It needs JavaScript, which is off.</strong></noscript>
+        </p>
+      </section>
+
+      <section id="features" aria-labelledby="features-title">
+        <h2 id="features-title">What you get in PowerShell</h2>
+        <div class="pair">
+          <div>
+            <h3>One command for everything</h3>
+            <p>
+              <code>whois</code> or <code>rdap</code>, then a domain, an IP address, a range or an AS number. The module
+              works out which one it is and finds the registry that knows.
+            </p>
+          </div>
+          <img
+            src="img/lookup-dark.webp"
+            width="{{LOOKUP_W}}"
+            height="{{LOOKUP_H}}"
+            loading="lazy"
+            alt="PowerShell running whois example.com: the domain's name, status, events and nameservers, each as a property"
+          />
+        </div>
+        <div class="pair">
+          <div>
+            <h3>No text to parse</h3>
+            <p>
+              The answer is an object. Read a property, sort the events, or send a whole list of names through the
+              pipeline and pick the columns you need.
+            </p>
+          </div>
+          <img
+            src="img/objects-light.webp"
+            width="{{OBJECTS_W}}"
+            height="{{OBJECTS_H}}"
+            loading="lazy"
+            alt="PowerShell printing the events of example.com as a table, then a domain, an IP address and an AS number sent through the pipeline into one table"
+          />
+        </div>
+        <div class="pair">
+          <div>
+            <h3>An answer where RDAP is missing</h3>
+            <p>
+              Around 200 country domains, like .it and .jp, have no RDAP. The module then asks their whois server on
+              port 43, and if that is closed too, looks up the nameservers in DNS.
+            </p>
+          </div>
+          <img
+            src="img/fallback-dark.webp"
+            width="{{FALLBACK_W}}"
+            height="{{FALLBACK_H}}"
+            loading="lazy"
+            alt="PowerShell looking up nic.it, a TLD without RDAP: the source is whois, the server whois.nic.it, and the record is there as text"
+          />
+        </div>
+      </section>
+
+      <section id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How a lookup travels</h2>
+        <ol class="steps">
+          <li>
+            <strong>rdap.org</strong> receives the query and redirects it, using the lists IANA keeps. A few registries
+            are missing from those lists, so the module goes to them directly: .ch, .li, .de, .us, .af and .aw.
+          </li>
+          <li><strong>The registry</strong> answers in JSON, and the module hands it to you as an object.</li>
+          <li>
+            <strong>Port 43</strong> is only asked when the TLD has no RDAP, using a built-in table of whois servers
+            that is rebuilt every month. <code>-Legacy</code> goes there straight away.
+          </li>
+          <li>
+            <strong>DNS over HTTPS</strong> is the last resort. You still learn whether the domain exists and where it
+            is hosted.
+          </li>
+        </ol>
+      </section>
+
+      <section class="news" aria-labelledby="news-title">
+        <h2 id="news-title">Version <span class="version">{{VERSION}}</span></h2>
+        <p class="date">Released {{DATE}}. What's new:</p>
+        <ul id="changes">
+          {{CHANGES}}
+        </ul>
+        <p><a href="https://github.com/P6g9YHK6/rdap-ps/releases">All releases</a></p>
+      </section>
+
+      <section id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy</h2>
+        <p>
+          The module sends your query to rdap.org and to the registry it points to, or to a whois server or a DNS
+          resolver when there is no RDAP. Whois on port 43 is not encrypted. Nothing else is sent, and nothing is
+          stored.
+        </p>
+        <p>
+          This website sets no cookies, tracks nothing and loads nothing from other sites. It asks GitHub for the newest
+          release when you open it, and contacts IANA, registries and DNS resolvers only when you run a command above.
+        </p>
+      </section>
+
+      <section aria-labelledby="links-title">
+        <h2 id="links-title">Links</h2>
+        <ul class="links">
+          <li><a href="https://www.powershellgallery.com/packages/RDAP">RDAP on the PowerShell Gallery</a></li>
+          <li><a href="https://github.com/P6g9YHK6/rdap-ps">Source code on GitHub</a></li>
+          <li><a href="https://github.com/P6g9YHK6/rdap-ps#usage">Usage</a></li>
+          <li><a href="https://github.com/P6g9YHK6/rdap-ps/issues/new/choose">Report a problem</a></li>
+          <li><a href="https://github.com/P6g9YHK6/rdap-ps/security/policy">Security policy</a></li>
+          <li><a href="https://github.com/P6g9YHK6/rdap-ps/blob/main/ACCESSIBILITY.md">Accessibility</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p class="small">
+        <span>rdap-ps <span class="version">{{VERSION}}</span></span>
+        <a href="https://github.com/P6g9YHK6/rdap-ps/blob/main/LICENSE">MPL-2.0</a>
+      </p>
+    </footer>
+    <script src="site.js" defer></script>
+    <script src="latest.js" defer></script>
+    <script src="console.js" type="module"></script>
+  </body>
+</html>

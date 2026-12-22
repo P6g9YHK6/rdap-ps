@@ -1,0 +1,14 @@
+# rdap-ps
+
+> PowerShell module for RDAP lookups, the modern replacement for whois: domains, IP addresses and AS numbers.
+> Windows PowerShell 5.1 and PowerShell 7 on Windows, Linux and macOS. MPL-2.0.
+
+Install with `Install-Module RDAP -Scope CurrentUser`. It exports `Get-RDAPData` and the aliases `whois` and `rdap`,
+which return the RDAP answer as an object, or a whois or DNS answer for TLDs without RDAP.
+
+- [README](https://github.com/P6g9YHK6/rdap-ps/blob/main/README.md): installation, usage, how lookups and fallbacks work
+- [Get-RDAPData](https://github.com/P6g9YHK6/rdap-ps/blob/main/Functions/Get-RDAPData.ps1): the command and its help
+- [Whois server table](https://github.com/P6g9YHK6/rdap-ps/blob/main/Data/WhoisServers.txt): one server per TLD, rebuilt
+  monthly from IANA
+- [PowerShell Gallery](https://www.powershellgallery.com/packages/RDAP)
+- [Releases](https://github.com/P6g9YHK6/rdap-ps/releases)
